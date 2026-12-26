@@ -1,0 +1,70 @@
+trigger:
+- main
+
+pool: amar_pool
+stages:
+- stage: CI_stage
+  displayName: CI Stage
+  jobs:
+  - job: Nextops_CI
+    displayName: Nextops infra job1
+    steps:
+    - task: TerraformInstaller@1
+      displayName: terraform installing
+      inputs:
+        terraformVersion: 'latest'
+
+    - task: TerraformTask@5
+      displayName: init
+      inputs:
+        provider: 'azurerm'
+        command: 'init'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/root/dev'
+        backendServiceArm: 'dec2026'
+        backendAzureRmResourceGroupName: 'naushad-rg'
+        backendAzureRmStorageAccountName: 'stnaushaddada212'
+        backendAzureRmContainerName: 'nau-cont'
+        backendAzureRmKey: 'terraform.tfstate'
+
+    - task: TerraformTask@5
+      displayName: validate
+      inputs:
+        provider: 'azurerm'
+        command: 'validate'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/root/dev'
+
+    - task: TerraformTask@5
+      displayName: plan
+      inputs:
+        provider: 'azurerm'
+        command: 'plan'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/root/dev'
+        commandOptions: '-out=tfplan'
+        environmentServiceNameAzureRM: 'dec2026'
+
+    - task: PowerShell@2
+      displayName: human redable format
+      inputs:
+        targetType: 'inline'
+        script: 'terraform show -no-color tfplan > tfplan.txt'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/root/dev'
+
+    - task: PublishPipelineArtifact@1
+      displayName: artifact publish
+      inputs:
+        targetPath: '$(System.DefaultWorkingDirectory)/root/dev/tfplan'
+        artifact: 'tfplan'
+        publishLocation: 'pipeline'
+
+    - task: PublishPipelineArtifact@1
+      displayName: artifact publish
+      inputs:
+        targetPath: '$(System.DefaultWorkingDirectory)/root/dev/tfplan.txt'
+        artifact: 'tfplan-txt'
+        publishLocation: 'pipeline'    
+    
+
+
+
+
+
